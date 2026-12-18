@@ -30,18 +30,37 @@ Kiro 的 spec-driven 开发模式通过将需求、实现与验证三者结构�
 
 ```
 .
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # CI：ruff + mypy + pytest
 ├── .kiro/
 │   ├── steering/
 │   │   └── project.md          # 项目级全局上下文（架构约束、技术栈、命名规范）
 │   ├── specs/
 │   │   ├── 01-architecture.md  # 架构设计 spec（需求 + 任务分解）
-│   │   └── 02-implementation.md # 实现阶段 spec
-│   └── hooks/
-│       ├── doc-sync.yml        # 代码变更后自动同步文档
-│       ├── spec-validate.yml   # 实现变更后校验与 spec 的一致性
-│       └── test-trigger.yml    # 关键文件变更后触发测试建议
+│   │   ├── 02-implementation.md # 实现阶段 spec
+│   │   ├── 03-security.md      # 安全需求 spec
+│   │   └── examples/           # 已填写示例（MNIST 分类器）
+│   ├── hooks/
+│   │   ├── doc-sync.yml        # 代码变更后自动同步文档
+│   │   ├── spec-validate.yml   # 实现变更后校验与 spec 的一致性
+│   │   ├── test-trigger.yml    # 关键文件变更后触发测试建议
+│   │   └── security-check.yml  # 代码变更后安全审查
+│   ├── templates/              # 共享模板（生成 spec/hook 的基础）
+│   │   ├── spec-template.md    # Spec 文件统一模板
+│   │   └── hook-template.yml   # Hook 文件统一模板
+│   └── shared/                 # 共享配置
+│       └── python-excludes.yml # Python 项目通用排除模式
+├── .pre-commit-config.yaml     # Git 提交前安全检查（detect-secrets, bandit 等）
+├── src/                        # 源码骨架（data / models / training / inference / utils）
+├── tests/                      # 测试文件，镜像 src/ 结构
+├── config/                     # YAML 配置文件
+├── scripts/                    # 一次性脚本与生成工具
+│   ├── create-spec.sh          # 从模板生成新 spec
+│   └── create-hook.sh          # 从模板生成新 hook
 ├── docs/
 │   └── workflow-guide.md       # 使用工作流说明
+├── pyproject.toml              # ruff / mypy / pytest 配置
 └── README.md
 ```
 
@@ -66,7 +85,13 @@ git clone https://github.com/your-username/your-project
 
 ### 4. 创建第一个 spec
 
-参考 `.kiro/specs/01-architecture.md` 的格式，为你的第一个模块编写 spec。核心要素：
+使用生成工具快速创建：
+
+```bash
+./scripts/create-spec.sh 04 "你的模块名称" "01-architecture.md" "@你的用户名"
+```
+
+或参考 `.kiro/templates/spec-template.md` 手动创建。核心要素：
 - **需求列表**：编号化、可验证的功能需求
 - **任务分解**：对应需求的实现任务 checklist
 - **验收条件**：每个需求的完成标准
@@ -103,6 +128,10 @@ Hooks 在项目打开后自动加载。可在 `.kiro/hooks/` 中按需启用或�
 ### `test-trigger.yml`
 **触发条件**：接口定义文件（`*_interface.py` / `*.proto`）变更
 **行为**：提示 Agent 审查现有测试用例覆盖范围，建议补充缺失的边界测试
+
+### `security-check.yml`
+**触发条件**：`src/` 下 Python 文件或 `config/` 下 YAML 文件变更
+**行为**：检查常见安全漏洞（硬编码密钥、注入漏洞、不安全反序列化、CORS 配置、认证缺失等），输出安全审查报告
 
 ---
 
