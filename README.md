@@ -158,4 +158,4 @@ Hooks 在项目打开后自动加载。可在 `.kiro/hooks/` 中按需启用或�
 
 ## License
 
-MIT
+Apache-2.0
